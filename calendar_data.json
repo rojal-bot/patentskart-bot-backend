@@ -1,0 +1,30 @@
+{
+  "Monday": {
+    "type": "IP news",
+    "description": "Share recent news or developments related to IP (intellectual property)."
+  },
+  "Tuesday": {
+    "type": "IP poll",
+    "description": "Post an engaging poll question related to an IP topic."
+  },
+  "Wednesday": {
+    "type": "IP post",
+    "description": "Write an informative post on a specific IP topic."
+  },
+  "Thursday": {
+    "type": "IP poll",
+    "description": "Post another engaging poll question related to an IP topic, different angle from Tuesday."
+  },
+  "Friday": {
+    "type": "Fun IP post",
+    "description": "Write a light, fun, or engaging post related to IP (trivia, myths, humor, relatable scenarios)."
+  },
+  "Saturday": {
+    "type": "none",
+    "description": "No fixed post type scheduled."
+  },
+  "Sunday": {
+    "type": "none",
+    "description": "No fixed post type scheduled."
+  }
+}
