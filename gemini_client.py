@@ -1,41 +1,80 @@
 """
 gemini_client.py
 
-Thin wrapper around Google's Gemini free-tier API.
-Get a free API key at: https://aistudio.google.com/app/apikey
-
-Set it as an environment variable before running:
-   
+REST API client for Google's Gemini API.
+Uses only the requests library.
 """
 
 import os
+import requests
 
-try:
-    import google.generativeai as genai
-except ImportError:  # pragma: no cover
-    genai = None
+# Expose the key so main.py can check it
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+
+GEMINI_MODEL = "gemini-2.5-flash"
+GEMINI_URL = (
+    f"https://generativelanguage.googleapis.com/v1beta/models/"
+    f"{GEMINI_MODEL}:generateContent"
+)
 
 
-def _get_api_key() -> str:
-    key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
-    if not key:
+def call_gemini(prompt: str, max_tokens: int = 800) -> str:
+    """
+    Sends a prompt to Gemini and returns the generated text.
+    Raises RuntimeError on failure.
+    """
+
+    if not GEMINI_API_KEY:
         raise RuntimeError(
-            "GEMINI_API_KEY (or GOOGLE_API_KEY) is not set. "
-            "Set it in your environment before running."
+            "GEMINI_API_KEY is not set. "
+            "Get a free key at https://aistudio.google.com/app/apikey"
         )
-    return key
 
+    headers = {
+        "Content-Type": "application/json",
+    }
 
-def generate_text(prompt: str) -> str:
-    if genai is None:
-        raise RuntimeError("google-generativeai is not installed.")
+    params = {
+        "key": GEMINI_API_KEY,
+    }
 
-    api_key = _get_api_key()
-    genai.configure(api_key=api_key)
-    model = genai.GenerativeModel("gemini-1.5-flash")
-    response = model.generate_content(prompt)
-    return getattr(response, "text", str(response))
+    body = {
+        "contents": [
+            {
+                "parts": [
+                    {
+                        "text": prompt
+                    }
+                ]
+            }
+        ],
+        "generationConfig": {
+            "temperature": 0.8,
+            "maxOutputTokens": max_tokens,
+            "thinkingConfig": {
+                "thinkingBudget": 0
+            }
+        }
+    }
 
+    response = requests.post(
+        GEMINI_URL,
+        headers=headers,
+        params=params,
+        json=body,
+        timeout=30,
+    )
 
-def generate_response(prompt: str) -> str:
-    return generate_text(prompt)
+    if response.status_code != 200:
+        raise RuntimeError(
+            f"Gemini API error {response.status_code}: {response.text}"
+        )
+
+    data = response.json()
+
+    try:
+        return data["candidates"][0]["content"]["parts"][0]["text"]
+    except (KeyError, IndexError):
+        raise RuntimeError(
+            f"Unexpected Gemini response: {data}"
+        )

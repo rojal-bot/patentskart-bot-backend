@@ -10,33 +10,43 @@ Set it as an environment variable before running:
 """
 
 import os
-from typing import Any, Dict, List
+import requests
 
-try:
-    from groq import Groq
-except ImportError:  # pragma: no cover
-    Groq = None
+GROQ_API_KEY=os.getenv("GROQ_API_KEY")
+GROQ_MODEL = "llama-3.3-70b-versatile"  # strongest general-purpose free model on Groq
+GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 
 
-def _get_api_key() -> str:
-    key = os.getenv("GROQ_API_KEY")
-    if not key:
+def call_groq(prompt: str, max_tokens: int = 800) -> str:
+    """
+    Sends a prompt to Groq and returns the text response.
+    Raises RuntimeError on failure, matching gemini_client's interface
+    so main.py can treat both providers interchangeably.
+    """
+    if not GROQ_API_KEY:
         raise RuntimeError(
-            "GROQ_API_KEY is not set. Set it in your environment before running."
+            "GROQ_API_KEY is not set. Get a free key at "
+            "https://console.groq.com and set it as an env variable."
         )
-    return key
 
+    headers = {
+        "Authorization": f"Bearer {GROQ_API_KEY}",
+        "Content-Type": "application/json",
+    }
+    body = {
+        "model": GROQ_MODEL,
+        "messages": [{"role": "user", "content": prompt}],
+        "max_tokens": max_tokens,
+        "temperature": 0.8,
+    }
 
-def get_client():
-    if Groq is None:
-        raise RuntimeError("groq is not installed.")
-    return Groq(api_key=_get_api_key())
+    response = requests.post(GROQ_URL, headers=headers, json=body, timeout=30)
 
+    if response.status_code != 200:
+        raise RuntimeError(f"Groq API error {response.status_code}: {response.text}")
 
-def chat_completion(messages: List[Dict[str, Any]], **kwargs: Any) -> Any:
-    client = get_client()
-    return client.chat.completions.create(
-        model=kwargs.pop("model", "llama-3.3-70b-versatile"),
-        messages=messages,
-        **kwargs,
-    )
+    data = response.json()
+    try:
+        return data["choices"][0]["message"]["content"]
+    except (KeyError, IndexError):
+        raise RuntimeError(f"Unexpected Groq response format: {data}")

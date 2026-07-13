@@ -60,11 +60,15 @@ def generate_text(prompt: str, max_tokens: int = 800) -> str:
 
 
 if not serper_client.SERPER_API_KEY:
-    print("[WARNING] SERPER_API_KEY is not set")
+    print("[WARNING] SERPER_API_KEY is not set - SEO keyword requests will fall back to "
+          "general knowledge without live search grounding. Get a free key at serper.dev "
+          "and set it as an environment variable for accurate, current keyword data.")
 
 import groq_client
 if not groq_client.GROQ_API_KEY:
-    print("[WARNING] GROQ_API_KEY is not set")
+    print("[WARNING] GROQ_API_KEY is not set - the bot has no fallback once Gemini's free "
+          "daily limit is reached (which can be as low as 20 requests/day on some accounts). "
+          "Get a free key at console.groq.com and set it as an environment variable.")
 
 app.add_middleware(
     CORSMiddleware,
